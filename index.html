@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>عيادة النساء والتوليد</title>
+<meta name="claude:search" content="العيادة الزكية: نسخة تجريبية لإدارة عيادة نساء وتوليد: تسجيل المرضى، حجز المواعيد، تذكيرات، ورسائل إرشاد للتغذية والنوم.">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f8f8;--card:#fff;--ink:#12343b;--mute:#54727a;--main:#0b7a80;--on:#fff;--line:#cfe5e6;--rose:#e0607e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1e22;--card:#142b30;--ink:#e6f4f4;--mute:#9bbcc1;--main:#5fd0d0;--on:#06272a;--line:#27484f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1e22;--card:#142b30;--ink:#e6f4f4;--mute:#9bbcc1;--main:#5fd0d0;--on:#06272a;--line:#27484f;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{color:var(--main);font-size:1.6rem;margin:4px 0 12px}h2{font-size:1.1rem;margin:20px 0 8px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button,input,select,textarea,a.b{font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--card);color:var(--ink)}
+input,select,textarea{width:100%;margin-bottom:8px}
+button,a.b{cursor:pointer;text-decoration:none;display:inline-block}
+.p,nav button[aria-current=true]{background:var(--main);color:var(--on);border-color:var(--main);font-weight:800}
+.r{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--main);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+small{color:var(--mute);display:block}.a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+header{display:flex;align-items:center;gap:12px;background:var(--card);border-bottom:4px solid var(--rose);border-radius:20px;padding:14px;margin-bottom:12px}header svg{flex:none}header h1{margin:0}
+button,input,select,textarea,a.b{border-radius:12px}.r{border-radius:14px;border-inline-start-color:var(--rose)}h2{color:var(--main)}
+#msg{position:sticky;bottom:8px;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px}
+</style></head><body><main>
+<header><svg width="68" height="68" viewBox="0 0 64 64" role="img" aria-label="شعار عيادة د. ندى سليمان"><circle cx="32" cy="32" r="31" style="fill:var(--main)"/><path d="M32 53C17 43 11 35 11 26c0-7 5-12 11-12 5 0 8 3 10 6 2-3 5-6 10-6 6 0 11 5 11 12 0 9-6 17-21 27z" fill="#fff"/><circle cx="32" cy="28" r="5" fill="#e0607e"/><path d="M23 35c2 12 16 12 18 0-5 5-13 5-18 0z" fill="#e0607e"/><path d="M48 5h6v5h5v6h-5v5h-6v-5h-5v-6h5z" fill="#e0607e" stroke="#fff" stroke-width="2"/></svg><div><h1>العيادة الزكية</h1><b>د. ندى سليمان</b><small>النساء والتوليد. نسخة تجريبية ببيانات وهمية</small></div></header>
+<nav></nav><div id="v"></div><div id="msg" role="status" hidden></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), KEY='obgyn1';
+let D={p:[],a:[],code:'20'}, tab=0, armed='';
+try{D=JSON.parse(localStorage.getItem(KEY))||D}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){say('تعذر الحفظ على هذا الجهاز')}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function say(t){const m=$('#msg');m.textContent=t;m.hidden=false;setTimeout(()=>m.hidden=true,3000)}
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const pt=id=>D.p.find(x=>x.id===id);
+function preg(p){if(!p.lmp)return'';const d=Math.floor((Date.parse(day(0))-Date.parse(p.lmp))/864e5);if(d<0||d>300)return'';
+return `الأسبوع ${Math.floor(d/7)} + ${d%7} أيام، الولادة المتوقعة ${iso(new Date(Date.parse(p.lmp)+280*864e5+432e5))}`}
+const T={
+'تذكير بالموعد':'نذكرك بموعدك في العيادة {موعد}. برجاء تأكيد الحضور.',
+'تنظيم الأكل':'وجبات صغيرة متكررة، خضروات وفاكهة مغسولة جيدًا، بروتين مطهو جيدًا، وماء كاف. تجنبي اللبن ومنتجاته غير المبسترة واللحوم والبيض غير المطهو، ولا يزيد الكافيين عن 200 مجم يوميًا. التزمي بحمض الفوليك والمكملات التي وصفها الطبيب.',
+'تنظيم النوم':'حاولي النوم من 7 إلى 9 ساعات بمواعيد ثابتة، وقللي الشاشات والكافيين مساءً. بعد الأسبوع 28 ابدئي نومك على أحد الجانبين.',
+'علامات الخطر':'توجهي للطوارئ فورًا عند: نزيف، ألم شديد بالبطن، صداع شديد أو زغللة، تورم مفاجئ، نزول ماء، حرارة، أو قلة حركة الجنين.'};
+const text=(p,k,a)=>`أ. ${p.n}،\n${T[k].replace('{موعد}',a?`يوم ${a.d} الساعة ${a.t}`:'القادم')}`;
+function wa(p,m){let n=p.ph.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');
+if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n=D.code+n.slice(1);
+return `https://wa.me/${n}?text=${encodeURIComponent(m)}`}
+const sms=(p,m)=>'sms:+'+wa(p,'').split('/')[3].split('?')[0]+'?body='+encodeURIComponent(m);
+const del=(k,id)=>`<button data-del="${k}:${id}">${armed===k+':'+id?'تأكيد الحذف':'حذف'}</button>`;
+const appt=a=>{const p=pt(a.p);return `<div class="r"><b>${a.t}، ${esc(p.n)}</b><small>${a.d}، ${esc(a.k)}. ${preg(p)}</small><div class="a">${a.w?`<small>طلب من المريضة، بانتظار التأكيد</small><button data-ok="${a.id}">تأكيد</button>`:''}<a class="b" target="_blank" rel="noopener" href="${wa(p,text(p,'تذكير بالموعد',a))}">تذكير واتساب</a><a class="b" href="${sms(p,text(p,'تذكير بالموعد',a))}">تذكير SMS</a>${del('a',a.id)}</div></div>`};
+const list=(f,e)=>D.a.filter(f).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t)).map(appt).join('')||`<small>${e}</small>`;
+const opts=()=>D.p.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');
+const need='<p>سجلي أول مريضة من تبويب «المرضى» ثم عودي هنا.</p>';
+const V=[
+()=>`<h2>اليوم</h2>${list(a=>a.d===day(0),'لا توجد مواعيد اليوم')}<h2>غدًا: أرسلي التذكير</h2>${list(a=>a.d===day(1),'لا توجد مواعيد غدًا')}<h2>لاحقًا</h2>${list(a=>a.d>day(1),'لا توجد مواعيد أخرى')}`,
+()=>!D.p.length?need:`<h2>حجز موعد</h2><form id="fa"><label>المريضة<select name="p">${opts()}</select></label><label>التاريخ<input type="date" name="d" min="${day(0)}" required></label><label>الوقت<input type="time" name="t" step="900" required></label><label>نوع الزيارة<select name="k"><option>متابعة حمل</option><option>سونار</option><option>كشف نساء</option><option>بعد الولادة</option><option>تنظيم أسرة</option></select></label><button class="p">احجزي الموعد</button></form>`,
+()=>`<h2>تسجيل مريضة</h2><form id="fp"><input name="n" placeholder="الاسم" required><input name="ph" type="tel" placeholder="رقم الموبايل" required><input name="age" type="number" min="10" max="80" placeholder="السن"><label>أول يوم في آخر دورة (للحامل)<input type="date" name="lmp" max="${day(0)}"></label><textarea name="note" placeholder="ملاحظات: حساسية، ضغط، سكر"></textarea><button class="p">سجلي المريضة</button></form><h2>المرضى (${D.p.length})</h2><input id="q" placeholder="ابحثي بالاسم أو الرقم">${D.p.map(p=>`<div class="r pc"><b>${esc(p.n)}</b><small>${esc(p.ph)} ${p.age?'، '+esc(p.age)+' سنة':''}</small><small>${preg(p)}</small><small>${esc(p.note)}</small><div class="a"><button class="p" data-open="${p.id}">افتحي الملف</button>${del('p',p.id)}</div></div>`).join('')}<h2>الإعدادات</h2><label>مفتاح الدولة للواتساب<input id="code" value="${esc(D.code)}" inputmode="numeric"></label>`,
+()=>!D.p.length?need:`<h2>رسالة لمريضة</h2><select id="mp">${opts()}</select><select id="mk">${Object.keys(T).slice(1).map(k=>`<option>${k}</option>`).join('')}</select><textarea id="mt" rows="8"></textarea><small>راجعي النص مع الطبيب وعدليه حسب حالة المريضة قبل الإرسال.</small><div class="a"><a id="send" class="b p" target="_blank" rel="noopener">افتحي في واتساب</a><a id="sms" class="b">أرسلي SMS</a></div>`];
+const inp=(n,l,t='text')=>`<input name="${n}" type="${t}" placeholder="${l}" required>`;
+V.push(()=>!D.p.length?need:`<h2>ملف المتابعة (للطبيب)</h2><form id="fv"><select name="p">${opts()}</select>${inp('w','الوزن','number')}${inp('bp','ضغط الدم')}<textarea name="n" placeholder="السونار والتحاليل والخطة"></textarea><button class="p">أضيفي الزيارة</button></form>${D.v.map(v=>`<div class="r"><b>${esc(pt(v.p)?.n)}</b><small>${v.d}، وزن ${esc(v.w)}، ضغط ${esc(v.bp)}</small>${esc(v.n)}</div>`).join('')}<h2>فاتورة</h2><form id="fm"><select name="p">${opts()}</select>${inp('s','الخدمة')}${inp('m','المبلغ بالجنيه السوداني','number')}<button class="p">سجلي الدفع</button></form>`,
+()=>{const b=D.b.filter(x=>x.d===day(0)),r=D.a.filter(a=>a.d===day(1)&&!a.w);return `<h2>تقرير اليوم</h2><div class="r">المواعيد: ${D.a.filter(a=>a.d===day(0)).length}<br>الفواتير: ${b.length}<br>الإجمالي: ${b.reduce((s,x)=>s+ +x.m,0).toLocaleString('en')} ج.س</div><h2>محاكاة التذكير التلقائي</h2><small>هذه رسائل الغد كما سيرسلها النظام الكامل. لا يُرسل شيء من النسخة التجريبية.</small>${r.map(a=>`<div class="r">${esc(text(pt(a.p),'تذكير بالموعد',a))}</div>`).join('')||'<p>لا توجد رسائل للغد</p>'}`},
+()=>`<h2>صفحة حجز المريضة</h2><form id="fb">${inp('name','الاسم')}${inp('ph','رقم الواتساب','tel')}<input type="date" name="d" min="${day(0)}" required><input type="time" name="t" required><input type="hidden" name="k" value="حجز من المريضة"><button class="p">أرسلي طلب الحجز</button></form>`);
+let cur='';
+const F=[['blood','فصيلة الدم'],['gp','عدد مرات الحمل والولادة'],['hist','التاريخ المرضي والعمليات'],['allergy','الحساسية'],['addr','العنوان']];
+function history(p){const x=(a,f)=>a.filter(i=>i.p===p.id).map(f);
+return [...x(D.a,a=>({d:a.d,h:'موعد '+a.t,b:a.k})),...x(D.v,v=>({d:v.d,h:high(v.bp)?'⚠️ متابعة: ضغط مرتفع':'متابعة',b:`وزن ${v.w}، ضغط ${v.bp}. ${v.n||''}`})),...x(D.t,t=>({d:t.d,h:'فحص: '+t.name,b:t.res,img:t.img})),...x(D.b,b=>({d:b.d,h:'فاتورة',b:`${b.s}: ${b.m} ج.س`}))].sort((a,b)=>a.d.localeCompare(b.d))}
+function file(p){return `<div class="a"><button id="back">رجوع</button><button id="pdf" class="p">تصدير تقرير PDF</button></div><h2>ملف ${esc(p.n)}</h2><small>${esc(p.ph)}، العمر ${esc(p.age)}. ${preg(p)}</small><small>${esc(p.note)}</small>
+<h2>إضافة فحص</h2><form id="ft"><input name="name" placeholder="اسم الفحص" required><textarea name="res" placeholder="النتيجة"></textarea><input type="date" name="d" value="${day(0)}" required><label class="r" style="display:block">📷 صوري ورقة الفحص<input type="file" name="photo" accept="image/*" capture="environment"></label><button class="p">احفظي الفحص</button></form>
+<h2>البيانات التفصيلية</h2><form id="fd">${F.map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(p[k])}"></label>`).join('')}<button>احفظي البيانات</button></form>
+<h2>السجل من أول مقابلة</h2>${history(p).map(h=>`<div class="r"><b>${esc(h.h)}</b><small>${h.d}</small>${esc(h.b)}${h.img?`<img src="${esc(h.img)}" alt="صورة الفحص" style="max-width:100%;display:block">`:''}</div>`).join('')||'<small>لا يوجد سجل بعد</small>'}`}
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function extra(f){const o=Object.fromEntries(new FormData(f));
+if(f.id==='fd'){Object.assign(pt(cur),o);save();return say('تم الحفظ')}
+let img='';if(o.photo&&o.photo.size){try{const u=URL.createObjectURL(o.photo),i=await load(u),k=Math.min(1,1100/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.65);URL.revokeObjectURL(u)}catch(e){return say('تعذر قراءة الصورة')}}
+D.t.push({p:cur,name:o.name,res:o.res,d:o.d,img});
+try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){D.t.pop();return say('مساحة الجهاز ممتلئة، لم يحفظ الفحص')}
+draw();say('تم حفظ الفحص')}
+async function report(p){try{const dl=window.claude&&await window.claude.use('downloads');if(!dl||!window.jspdf)return say('التصدير غير متاح هنا، افتحي التطبيق من بطاقته');
+say('جاري إعداد التقرير');const pages=[];let c,g,y;
+const page=()=>{c=document.createElement('canvas');c.width=1240;c.height=1754;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);g.direction='rtl';g.textAlign='right';pages.push(c);y=90};
+const line=(t,size=28,col='#12343b')=>{const font=`${size>30?800:400} ${size}px Tajawal,Tahoma`;g.font=font;
+for(const part of String(t||'').split('\n')){let row='';const put=()=>{if(y>1660){page();g.font=font}g.fillStyle=col;g.fillText(row,1150,y);y+=size*1.6;row=''};
+for(const ch of part.split(' ')){if(row&&g.measureText(row+' '+ch).width>1060)put();row+=(row?' ':'')+ch}put()}};
+page();line('العيادة الزكية - د. ندى سليمان',44,'#0b7a80');line('تقرير طبي بتاريخ '+day(0));
+line(p.n,36);line(`الهاتف: ${p.ph}، العمر: ${p.age||''}`);line(preg(p));line(p.note);F.forEach(([k,l])=>p[k]&&line(l+': '+p[k]));
+for(const h of history(p)){y+=20;line(`${h.d}، ${h.h}`,32,'#0b7a80');line(h.b);
+if(h.img){const i=await load(h.img),k=Math.min(1060/i.width,900/i.height,1);if(y+i.height*k>1690)page();g.drawImage(i,1150-i.width*k,y,i.width*k,i.height*k);y+=i.height*k+40}}
+const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});pages.forEach((c,n)=>{if(n)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,210,297)});
+await dl.save({filename:`report-${p.id}-${day(0)}.pdf`,data:doc.output('blob')})}catch(e){say('لم يتم حفظ التقرير')}}
+const TH={'لبني فاتح':['#e9f6fd','#12374d','#4d6b7d','#17709f','#bfe0f2','#e2607f'],'أخضر فاتح':['#eefaf0','#163a27','#55705f','#2b7a4b','#c5e8cf','#e2607f'],'أبيض وأحمر':['#ffffff','#2a1619','#765a5e','#c22436','#f2cdd1','#c22436']};
+function theme(){const v=TH[D.theme]||TH['لبني فاتح'],s=document.documentElement.style;['bg','ink','mute','main','line','rose'].forEach((k,i)=>s.setProperty('--'+k,v[i]));s.setProperty('--card','#fff');s.setProperty('--on','#fff');s.colorScheme='light'}
+function high(bp){const m=String(bp||'').match(/(\d+)\D+(\d+)/);return !!m&&(+m[1]>=140||+m[2]>=90)}
+const home=V[0];V[0]=()=>{const due=D.p.filter(p=>{if(!p.lmp)return false;const n=(Date.parse(day(0))-Date.parse(p.lmp))/864e5;return n>=252&&n<=300}),risk=D.p.filter(p=>high(D.v.find(v=>v.p===p.id)?.bp));
+const box=(n,l)=>`<div class="r" style="text-align:center"><b style="font-size:1.5rem">${n}</b><small>${l}</small></div>`;
+const names=(t,a)=>a.length?`<div class="r"><b>${t}</b><small>${a.map(p=>esc(p.n)).join('، ')}</small></div>`:'';
+return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px">${box(D.p.length,'المرضى')}${box(D.a.filter(a=>a.d===day(0)).length,'مواعيد اليوم')}${box(due.length,'قرب الولادة')}</div>${names('⚠️ آخر قراءة ضغط مرتفعة، للمراجعة',risk)}${names('الأسبوع 36 فما فوق',due)}${home()}
+<h2>لون التطبيق</h2><select id="th">${Object.keys(TH).map(k=>`<option${k===D.theme?' selected':''}>${k}</option>`).join('')}</select><h2>النسخ الاحتياطي</h2><button id="bk">حفظ نسخة احتياطية</button><label class="r" style="display:block">استرجاع نسخة (تستبدل البيانات الحالية)<input type="file" id="rs" accept=".json"></label>`};
+document.addEventListener('change',async e=>{if(e.target.id==='th'){D.theme=e.target.value;save();theme()}
+if(e.target.id==='rs'&&e.target.files[0]){try{const n=JSON.parse(await e.target.files[0].text(),(k,v)=>typeof v==='string'?v.replace(/[<>"]/g,''):v);if(![n.p,n.a,n.v,n.b,n.t].every(Array.isArray))throw 0;D=n;save();theme();draw();say('تم استرجاع البيانات')}catch(x){say('الملف ليس نسخة احتياطية صحيحة')}}});
+document.addEventListener('click',async e=>{if(e.target.id!=='bk')return;try{const dl=window.claude&&await window.claude.use('downloads');if(!dl)return say('الحفظ غير متاح هنا');await dl.save({filename:`clinic-backup-${day(0)}.json`,data:JSON.stringify(D)})}catch(x){say('لم تحفظ النسخة')}});
+function link(){const p=pt($('#mp').value),m=$('#mt').value;$('#send').href=wa(p,m);$('#sms').href=sms(p,m)}
+function fill(){$('#mt').value=text(pt($('#mp').value),$('#mk').value);link()}
+function draw(){$('nav').innerHTML=['المواعيد','الحجز','المرضى','الرسائل','المتابعة','التقرير','حجز المريضة'].map((n,i)=>`<button data-tab="${i}" aria-current="${i===tab}">${n}</button>`).join('');$('#v').innerHTML=tab===2&&cur&&pt(cur)?file(pt(cur)):V[tab]();if($('#mt'))fill()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.open){cur=b.dataset.open;draw();scrollTo(0,0)}
+if(b.id==='back'){cur='';draw()}
+if(b.id==='pdf')report(pt(cur));
+if(b.dataset.tab){cur='';tab=+b.dataset.tab;armed='';draw()}
+if(b.dataset.ok){D.a.find(x=>x.id===b.dataset.ok).w=false;save();draw()}
+if(b.dataset.del){const [k,id]=b.dataset.del.split(':');if(armed!==b.dataset.del){armed=b.dataset.del;return draw()}
+D[k]=D[k].filter(x=>x.id!==id);if(k==='p'){D.a=D.a.filter(x=>x.p!==id);D.v=D.v.filter(x=>x.p!==id);D.b=D.b.filter(x=>x.p!==id);D.t=D.t.filter(x=>x.p!==id)}armed='';save();draw()}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='ft'||e.target.id==='fd')return extra(e.target);const o=Object.fromEntries(new FormData(e.target));o.id=Date.now().toString(36);
+if(e.target.id==='fp'){D.p.push(o);save();draw();say('تم تسجيل المريضة')}
+else if(e.target.id==='fv'||e.target.id==='fm'){o.d=day(0);D[e.target.id==='fv'?'v':'b'].unshift(o);save();draw();say('تم الحفظ')}
+else{if(new Date(o.d+'T'+o.t)<new Date())return say('هذا الوقت مضى، اختاري وقتًا قادمًا');
+if(D.a.some(a=>a.d===o.d&&Math.abs(new Date(a.d+'T'+a.t)-new Date(o.d+'T'+o.t))<9e5))return say('الوقت محجوز، اختاري وقتًا آخر');
+if(e.target.id==='fb'){let p=D.p.find(x=>x.ph===o.ph);if(!p){p={id:'n'+o.id,n:o.name,ph:o.ph};D.p.push(p)}o.p=p.id;o.w=true}
+D.a.push(o);save();tab=0;draw();say('تم حجز الموعد')}});
+document.addEventListener('input',e=>{const i=e.target.id;
+if(i==='mp'||i==='mk')fill();if(i==='mt')link();
+if(i==='code'){D.code=e.target.value.replace(/\D/g,'');save()}
+if(i==='q')document.querySelectorAll('.pc').forEach(c=>c.hidden=!c.textContent.includes(e.target.value))});
+D.v=D.v||[];D.t=D.t||[];D.b=D.b||[];if(D.code==='20')D.code='249';
+if(!D.p.length){D.p=[{id:'d1',n:'سارة (تجريبية)',ph:'0000000001',age:'28',lmp:day(-170)},{id:'d2',n:'منى (تجريبية)',ph:'0000000002',age:'34',lmp:day(-240)}];
+D.a=[{id:'x1',p:'d1',d:day(0),t:'11:00',k:'سونار'},{id:'x2',p:'d2',d:day(1),t:'10:00',k:'متابعة حمل'}];D.b=[{p:'d1',d:day(0),s:'كشف',m:'15000'}];save()}
+theme();draw();
+</script></body></html>
